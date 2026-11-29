@@ -1,8 +1,9 @@
 import asyncio
+from typing import Any
 
 from aiohttp import web
 
-DEVICES = [
+DEVICES: list[dict[str, Any]] = [
     {
         "id": 1,
         "attributes": {
@@ -79,7 +80,7 @@ DEVICES = [
     },
 ]
 
-POSITIONS = [
+POSITIONS: list[dict[str, Any]] = [
     {
         "id": 1000,
         "attributes": {
@@ -177,7 +178,7 @@ SESSION = {
     "password": None,
 }
 
-SUBSCRIPTIONS = [
+SUBSCRIPTIONS: list[dict[str, Any]] = [
     {
         "trialEnd": "2023-06-01T00:00:00.000Z",
         "subscriptionId": None,
@@ -202,7 +203,7 @@ SUBSCRIPTIONS = [
     },
 ]
 
-TRIPS = [
+TRIPS: list[dict[str, Any]] = [
     {
         "deviceId": 1,
         "deviceName": "My first e-bike",
@@ -253,7 +254,7 @@ TRIPS = [
 
 
 def get_subscription(request: web.Request):
-    unique_id = request.match_info.get("unique_id")
+    unique_id = request.match_info["unique_id"]
     subscriptions = [
         subscription
         for subscription in SUBSCRIPTIONS
@@ -267,7 +268,7 @@ def get_subscription(request: web.Request):
 
 
 def post_arm(request: web.Request):
-    unique_id = request.match_info.get("unique_id")
+    unique_id = request.match_info["unique_id"]
     devices = [device for device in DEVICES if device["uniqueId"] == unique_id]
 
     if not devices:
@@ -279,7 +280,7 @@ def post_arm(request: web.Request):
 
 
 def post_disarm(request: web.Request):
-    unique_id = request.match_info.get("unique_id")
+    unique_id = request.match_info["unique_id"]
     devices = [device for device in DEVICES if device["uniqueId"] == unique_id]
 
     if not devices:
@@ -295,7 +296,7 @@ def get_devices(request: web.Request):
 
 
 def get_device(request: web.Request):
-    id = request.match_info.get("id")
+    id = request.match_info["id"]
     devices = [device for device in DEVICES if device["id"] == int(id)]
 
     if not devices:
@@ -305,7 +306,7 @@ def get_device(request: web.Request):
 
 
 async def put_device(request: web.Request):
-    id = request.match_info.get("id")
+    id = request.match_info["id"]
     devices = [device for device in DEVICES if device["id"] == int(id)]
 
     if not devices:
@@ -322,7 +323,7 @@ def get_positions(request: web.Request):
     device_id = request.query.get("device_id")
     id = request.query.get("id")
 
-    if id:
+    if device_id and id:
         positions = [
             position
             for position in POSITIONS
@@ -353,6 +354,9 @@ def get_trips(request: web.Request):
     device_id = request.query.get("deviceId")
     from_date = request.query.get("from")
     to_date = request.query.get("to")
+
+    if not device_id:
+        return web.Response(status=400)
 
     trips = [trip for trip in TRIPS if trip["deviceId"] == int(device_id)]
 
