@@ -39,7 +39,11 @@ select = ["E", "F", "W", "I"]
 
 [tool.mypy]
 python_version = "3.12"
-files = ["aiobiketrax", "tests"]
+files = ["aiobiketrax", "tests", "contrib"]
+
+[[tool.mypy.overrides]]
+module = ["auth0.*"]
+ignore_missing_imports = true
 
 [dependency-groups]
 dev = [
