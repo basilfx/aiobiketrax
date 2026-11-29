@@ -3,6 +3,7 @@ import asyncio
 import logging
 import pprint
 import sys
+from typing import Any
 
 import aiohttp
 
@@ -63,7 +64,7 @@ async def command_devices(arguments: argparse.Namespace):
 
 async def command_stream(arguments: argparse.Namespace):
     event = asyncio.Event()
-    history = {}
+    history: dict[int, dict[str, Any]] = {}
 
     async with aiohttp.ClientSession() as session:
         account = Account(
@@ -124,15 +125,15 @@ async def command_trips(arguments: argparse.Namespace):
             sys.stdout.write(pprint.pformat(trip_to_dict(trip)) + "\n")
 
 
-def device_to_dict(device: Device) -> dict[str, any]:
+def device_to_dict(device: Device) -> dict[str, Any]:
     return instance_to_dict(device, ["is_deleted", "trips"])
 
 
-def trip_to_dict(trip: Trip) -> dict[str, any]:
+def trip_to_dict(trip: Trip) -> dict[str, Any]:
     return instance_to_dict(trip, ["is_deleted", "key"])
 
 
-def instance_to_dict(instance: object, exclude: list[str]) -> dict[str, any]:
+def instance_to_dict(instance: object, exclude: list[str]) -> dict[str, Any]:
     """Lazy-man's approach to convert an `object` to a `dict`."""
 
     result = {}

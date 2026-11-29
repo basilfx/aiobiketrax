@@ -23,6 +23,4 @@ jobs:
 
       - run: uv run ruff format --check --diff aiobiketrax tests
 
-      # Type checking is not enforced yet, until existing errors are fixed.
       - run: uv run mypy
-        continue-on-error: true

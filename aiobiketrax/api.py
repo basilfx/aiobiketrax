@@ -35,20 +35,20 @@ def throws_assertion_error(func):
 
     if inspect.isasyncgenfunction(func):
 
-        async def wrapper(*args, **kwargs):
+        async def gen_wrapper(*args, **kwargs):
             try:
                 async for x in func(*args, **kwargs):
                     yield x
             except AssertionError as e:
                 raise ApiError("Unable to parse API response.") from e
 
-    else:
+        return gen_wrapper
 
-        async def wrapper(*args, **kwargs):
-            try:
-                return await func(*args, **kwargs)
-            except AssertionError as e:
-                raise ApiError("Unable to parse API response.") from e
+    async def wrapper(*args, **kwargs):
+        try:
+            return await func(*args, **kwargs)
+        except AssertionError as e:
+            raise ApiError("Unable to parse API response.") from e
 
     return wrapper
 
@@ -73,7 +73,7 @@ def throws_client_connection_error(func):
 
     if inspect.isasyncgenfunction(func):
 
-        async def wrapper(*args, **kwargs):
+        async def gen_wrapper(*args, **kwargs):
             try:
                 async for x in func(*args, **kwargs):
                     yield x
@@ -84,17 +84,17 @@ def throws_client_connection_error(func):
             ) as e:
                 raise ConnectionError("Unable to connect to remote API.") from e
 
-    else:
+        return gen_wrapper
 
-        async def wrapper(*args, **kwargs):
-            try:
-                return await func(*args, **kwargs)
-            except (
-                aiohttp.client_exceptions.ClientConnectorError,
-                aiohttp.client_exceptions.ClientResponseError,
-                aiohttp.client_exceptions.WSServerHandshakeError,
-            ) as e:
-                raise ConnectionError("Unable to connect to remote API.") from e
+    async def wrapper(*args, **kwargs):
+        try:
+            return await func(*args, **kwargs)
+        except (
+            aiohttp.client_exceptions.ClientConnectorError,
+            aiohttp.client_exceptions.ClientResponseError,
+            aiohttp.client_exceptions.WSServerHandshakeError,
+        ) as e:
+            raise ConnectionError("Unable to connect to remote API.") from e
 
     return wrapper
 
@@ -128,7 +128,7 @@ class IdentityApi:
     username: str
     password: str
 
-    database: AsyncDatabase
+    database: Any
     id_token: Optional[dict[str, Any]]
 
     def __init__(self, username: str, password: str) -> None:
@@ -509,20 +509,20 @@ class TraccarApi:
 
                 _RESPONSE_LOGGER.debug(json)
 
-                message = models.web_socket_update_from_dict(json)
+                update = models.web_socket_update_from_dict(json)
 
                 handled = False
 
-                if message.positions:
+                if update.positions:
                     handled = True
 
-                    for position in message.positions:
+                    for position in update.positions:
                         yield position
 
-                if message.devices:
+                if update.devices:
                     handled = True
 
-                    for device in message.devices:
+                    for device in update.devices:
                         yield device
 
                 if not handled:

@@ -27,9 +27,10 @@ class Account:
 
     _devices: dict[int, models.Device]
     _positions: dict[int, models.Position]
-    _subscriptions: dict[str, models.Subscription]
-    _trips: dict[str, dict[tuple[datetime, datetime], models.Trip]]
-    _sorted_trips: dict[str, list[models.Trip]]
+    _subscriptions: dict[int, models.Subscription]
+    _trips: dict[int, dict[tuple[datetime, datetime], models.Trip]]
+    _sorted_trips: dict[int, list[models.Trip]]
+    _update_task: Optional[asyncio.Task[None]]
 
     def __init__(
         self, username: str, password: str, session: aiohttp.ClientSession
@@ -61,7 +62,7 @@ class Account:
             device.id: device for device in await self.traccar_api.get_devices()
         }
 
-    def start(self, on_update: Callable[[], None] = None) -> None:
+    def start(self, on_update: Optional[Callable[[], None]] = None) -> None:
         """Start the update task.
 
         Args:
@@ -82,7 +83,7 @@ class Account:
             self._update_task.cancel()
             self._update_task = None
 
-    async def update_task(self, on_update: Callable[[], None] = None):
+    async def update_task(self, on_update: Optional[Callable[[], None]] = None) -> None:
         """Run the update task and process updates.
 
         Args:
@@ -210,7 +211,7 @@ class Device:
         ] = await self._account.admin_api.get_subscription(self._device.unique_id)
 
     async def update_trips(
-        self, from_date: datetime = None, to_date: datetime = None
+        self, from_date: Optional[datetime] = None, to_date: Optional[datetime] = None
     ) -> None:
         """
         Update the trips information of the device.
@@ -301,7 +302,7 @@ class Device:
         """
         Get the device data.
         """
-        return self._account._devices.get(self._id)
+        return self._account._devices[self._id]
 
     @property
     def _position(self) -> Optional[models.Position]:
@@ -356,7 +357,7 @@ class Device:
 
     @property
     def is_deleted(self) -> bool:
-        return self._device is None
+        return self._id not in self._account._devices
 
     @property
     def is_alarm_triggered(self) -> Optional[bool]:
@@ -419,7 +420,7 @@ class Device:
         return self._position.altitude
 
     @property
-    def accuracy(self) -> Optional[int]:
+    def accuracy(self) -> Optional[float]:
         if not self._position:
             return None
 
@@ -497,7 +498,12 @@ class Device:
         if not self._position:
             return None
 
-        return self._position.attributes.total_distance / 1000.0
+        total_distance = self._position.attributes.total_distance
+
+        if total_distance is None:
+            return None
+
+        return total_distance / 1000.0
 
     @property
     def subscription_until(self) -> Optional[datetime]:
@@ -579,7 +585,7 @@ class Trip:
 
     @property
     def is_deleted(self) -> bool:
-        return self._trip is None
+        return self._key not in self._device._trips
 
     @property
     def distance(self) -> float:
